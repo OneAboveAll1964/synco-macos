@@ -8,6 +8,9 @@ public final class RemoteInputInjector {
     private let mapper: RemotePointerMapper
     private var cursor: CGPoint
     private var pressedButtons: Set<CGMouseButton> = []
+    private var clickState: Int64 = 1
+    private var lastDownAt: TimeInterval = -1
+    private var lastDownPoint: CGPoint = .zero
 
     public init(bounds: CGRect) {
         mapper = RemotePointerMapper(bounds: bounds)
@@ -43,8 +46,17 @@ public final class RemoteInputInjector {
 
     private func button(_ name: String, down: Bool) {
         let button = mouseButton(for: name)
-        if down { pressedButtons.insert(button) } else { pressedButtons.remove(button) }
-        post(type: eventType(for: button, down: down), button: button)
+        if down {
+            let now = ProcessInfo.processInfo.systemUptime
+            let near = hypot(cursor.x - lastDownPoint.x, cursor.y - lastDownPoint.y) < doubleClickSlop
+            clickState = now - lastDownAt <= doubleClickWindow && near ? clickState + 1 : 1
+            lastDownAt = now
+            lastDownPoint = cursor
+            pressedButtons.insert(button)
+        } else {
+            pressedButtons.remove(button)
+        }
+        post(type: eventType(for: button, down: down), button: button, clickState: clickState)
     }
 
     private func scroll(dx: Double, dy: Double) {
@@ -106,7 +118,7 @@ public final class RemoteInputInjector {
         up.post(tap: .cghidEventTap)
     }
 
-    private func post(type: CGEventType, button: CGMouseButton) {
+    private func post(type: CGEventType, button: CGMouseButton, clickState: Int64 = 1) {
         guard let event = CGEvent(
             mouseEventSource: nil,
             mouseType: type,
@@ -115,6 +127,7 @@ public final class RemoteInputInjector {
         ) else {
             return
         }
+        event.setIntegerValueField(.mouseEventClickState, value: clickState)
         event.post(tap: .cghidEventTap)
     }
 
@@ -125,6 +138,9 @@ public final class RemoteInputInjector {
         default: return .left
         }
     }
+
+    private let doubleClickWindow: TimeInterval = 0.4
+    private let doubleClickSlop: CGFloat = 24
 
     private func eventType(for button: CGMouseButton, down: Bool) -> CGEventType {
         switch button {

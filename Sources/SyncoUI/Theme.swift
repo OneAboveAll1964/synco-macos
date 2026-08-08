@@ -17,8 +17,7 @@ enum Theme {
 
     enum Size {
         static let popoverWidth: CGFloat = 412
-        static let peerListMaxHeight: CGFloat = 260
-        static let transferListMaxHeight: CGFloat = 140
+        static let panelTabHeight: CGFloat = 248
         static let settingsWidth: CGFloat = 520
         static let settingsHeight: CGFloat = 560
         static let settingsLabelWidth: CGFloat = 156

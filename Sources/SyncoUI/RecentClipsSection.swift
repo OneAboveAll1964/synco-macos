@@ -10,10 +10,7 @@ struct RecentClipsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-            Text("RECENT CLIPS")
-                .font(Theme.Typography.caption)
-                .foregroundStyle(.secondary)
-            ForEach(clips.prefix(5), id: \.self) { clip in
+            ForEach(clips.prefix(8), id: \.self) { clip in
                 Button {
                     copy(clip)
                 } label: {

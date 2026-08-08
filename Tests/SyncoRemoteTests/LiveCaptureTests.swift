@@ -26,7 +26,7 @@ final class LiveCaptureTests: XCTestCase {
         let capture = ScreenCapture { [encoder] pixelBuffer, pts in
             encoder.encode(pixelBuffer, ptsMicros: pts)
         }
-        try await capture.start(maxWidth: 1280, maxHeight: 2400, fps: 60)
+        try await capture.start(plan: plan, fps: 60)
         try await Task.sleep(for: .seconds(3))
         await capture.stop()
         encoder.stop()

@@ -105,6 +105,8 @@ enum ControlMessageFixtures {
         .remoteAccept(RemoteAcceptMessage(width: 1600, height: 1000, fps: 60, input: true)),
         .remoteReject(RemoteRejectMessage(reason: .screenPermission)),
         .remoteStop(RemoteStopMessage()),
+        .remotePing(RemotePingMessage(probe: 1786190166435)),
+        .remotePong(RemotePongMessage(probe: 1786190166435)),
         .remoteInput(RemoteInputMessage(events: [RemoteInputEvent(kind: "pa", x: 0.5, y: 0.5)])),
         .ping(ping),
         .pong(pong),

@@ -694,3 +694,22 @@ a phone that joins mid-stream can start on the next keyframe.
 `code` is the USB HID usage id of the key (HID Usage Page 0x07, Keyboard/Keypad), the same
 namespace both platforms can map to and from without a shared table. `mods` is a bitmask:
 `0x01` shift, `0x02` control, `0x04` alt/option, `0x08` meta/command.
+
+### 11.5 Session ping
+
+While a session is active the phone may probe round-trip latency:
+
+```json
+{ "t": "remotePing", "pt": 1786190166435 }
+```
+
+`pt` is an opaque value chosen by the phone (its own monotonic clock in milliseconds).
+The Mac answers immediately, echoing `pt` unchanged:
+
+```json
+{ "t": "remotePong", "pt": 1786190166435 }
+```
+
+The phone subtracts to get the round trip. A host that does not understand `remotePing`
+ignores it like any other unknown message (§5), so the phone must treat the latency
+readout as optional.

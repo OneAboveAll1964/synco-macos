@@ -12,6 +12,8 @@ public actor RemoteHost {
     private let fragmenter = MediaFrameFragmenter()
     private var seq: UInt32 = 0
     private var active = false
+    private var starting = false
+    private var pendingStop = false
 
     public init() {}
 
@@ -20,7 +22,7 @@ public actor RemoteHost {
     }
 
     public func start(_ request: RemoteStartMessage) async {
-        guard !active else {
+        guard !active, !starting else {
             await delegate?.remoteHost(self, didRejectWith: RemoteRejectMessage(reason: .busy))
             return
         }
@@ -34,10 +36,16 @@ public actor RemoteHost {
         if inputWanted, !inputGranted {
             RemoteInputPermission.request()
         }
+        starting = true
         do {
             try await beginCapture(request: request, input: inputWanted && inputGranted)
         } catch {
             await delegate?.remoteHost(self, didRejectWith: RemoteRejectMessage(reason: .screenPermission))
+        }
+        starting = false
+        if pendingStop {
+            pendingStop = false
+            await stop()
         }
     }
 
@@ -52,7 +60,7 @@ public actor RemoteHost {
         let capture = ScreenCapture { [encoder] pixelBuffer, pts in
             encoder.encode(pixelBuffer, ptsMicros: pts)
         }
-        try await capture.start(maxWidth: request.maxWidth, maxHeight: request.maxHeight, fps: request.fps)
+        try await capture.start(plan: plan, fps: request.fps)
         self.capture = capture
         self.encoder = encoder
         if input {
@@ -66,6 +74,10 @@ public actor RemoteHost {
     }
 
     public func stop() async {
+        if starting {
+            pendingStop = true
+            return
+        }
         guard active else { return }
         active = false
         await capture?.stop()

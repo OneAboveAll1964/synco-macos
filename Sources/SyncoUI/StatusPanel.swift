@@ -11,6 +11,8 @@ public struct StatusPanel: View {
         self.actions = actions
     }
 
+    @State private var tab = StatusPanelTab.devices
+
     public var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
             StatusPanelHeader(identity: viewModel.state.identity, summary: viewModel.summary)
@@ -22,17 +24,14 @@ public struct StatusPanel: View {
             }
             ActionRow(actions: actions)
             Divider()
-            PeerListSection(viewModel: viewModel)
-            if !viewModel.clips.isEmpty {
-                Divider()
-                RecentClipsSection(clips: viewModel.clips)
-            }
-            if !viewModel.state.transfers.isEmpty {
-                Divider()
-                TransferList(transfers: viewModel.state.transfers) { transferID in
-                    viewModel.cancelTransfer(transferID)
+            Picker("", selection: $tab) {
+                ForEach(StatusPanelTab.allCases) { entry in
+                    Text(entry.label(transferCount: viewModel.state.transfers.count)).tag(entry)
                 }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            StatusPanelTabContent(tab: tab, viewModel: viewModel)
             Divider()
             StatusPanelFooter(openSettings: actions.openSettings, quit: actions.quit)
         }

@@ -8,16 +8,13 @@ struct PeerListSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
             if viewModel.state.peers.isEmpty {
-                emptyState
+                PanelEmptyNote(
+                    title: "No devices found yet",
+                    detail: "Open Synco on your phone while both devices are on the same Wi-Fi network."
+                )
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                        group("Paired", peers: viewModel.pairedPeers)
-                        group("Nearby", peers: viewModel.nearbyPeers)
-                    }
-                }
-                .scrollIndicators(.never)
-                .frame(maxHeight: Theme.Size.peerListMaxHeight)
+                group("Paired", peers: viewModel.pairedPeers)
+                group("Nearby", peers: viewModel.nearbyPeers)
             }
         }
     }
@@ -30,22 +27,5 @@ struct PeerListSection: View {
                 PeerRow(peer: peer, viewModel: viewModel)
             }
         }
-    }
-
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
-            Text("No devices found yet")
-                .font(Theme.Typography.title)
-            Text("Open Synco on your phone while both devices are on the same Wi-Fi network.")
-                .font(Theme.Typography.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.medium)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .fill(Theme.Palette.card)
-        )
     }
 }
