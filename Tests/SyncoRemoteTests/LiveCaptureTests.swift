@@ -16,7 +16,9 @@ final class LiveCaptureTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SYNCO_LIVE_CAPTURE"] == "1")
         try XCTSkipUnless(RemoteScreenPermission.current() == .granted)
 
-        let plan = try await ScreenCapture.plan(maxWidth: 1280, maxHeight: 2400)
+        let env = ProcessInfo.processInfo.environment
+        let cap = Int(env["SYNCO_LIVE_MAX"] ?? "") ?? 1280
+        let plan = try await ScreenCapture.plan(maxWidth: cap, maxHeight: cap)
         let collector = PictureCollector()
         let encoder = H264Encoder(width: plan.size.width, height: plan.size.height, fps: 60) { picture in
             Task { await collector.add(picture) }
@@ -47,7 +49,14 @@ final class LiveCaptureTests: XCTestCase {
         }
 
         let bytes = pictures.reduce(0) { $0 + $1.data.count }
-        print("live capture: \(plan.size.width)x\(plan.size.height), \(pictures.count) pictures, \(bytes / 1024) KiB")
+        let seconds = 3.0
+        let mbits = Double(bytes) * 8.0 / 1_000_000.0 / seconds
+        let rate = H264Encoder.suggestedBitrate(width: plan.size.width, height: plan.size.height, fps: 60)
+        print(String(
+            format: "live capture: %dx%d target %.1f Mb/s -> %d pictures (%.1f fps), %.1f Mb/s actual",
+            plan.size.width, plan.size.height, Double(rate) / 1_000_000.0,
+            pictures.count, Double(pictures.count) / seconds, mbits
+        ))
     }
 
     @MainActor

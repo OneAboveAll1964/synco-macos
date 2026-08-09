@@ -46,15 +46,30 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
         self.onAudio = onAudio
     }
 
-    public static func fittedSize(display: SCDisplay, maxWidth: Int, maxHeight: Int) -> RemoteScreenSize {
+    public static func fittedSize(
+        nativeWidth: Int,
+        nativeHeight: Int,
+        maxWidth: Int,
+        maxHeight: Int
+    ) -> RemoteScreenSize {
+        guard nativeWidth > 0, nativeHeight > 0 else {
+            return RemoteScreenSize(width: 2, height: 2)
+        }
         let scale = min(
-            Double(maxWidth) / Double(display.width),
-            Double(maxHeight) / Double(display.height),
+            Double(maxWidth) / Double(nativeWidth),
+            Double(maxHeight) / Double(nativeHeight),
             1.0
         )
-        let width = Int((Double(display.width) * scale).rounded(.down)) & ~1
-        let height = Int((Double(display.height) * scale).rounded(.down)) & ~1
+        let width = Int((Double(nativeWidth) * scale).rounded(.down)) & ~1
+        let height = Int((Double(nativeHeight) * scale).rounded(.down)) & ~1
         return RemoteScreenSize(width: max(2, width), height: max(2, height))
+    }
+
+    public static func nativePixelSize(of displayID: CGDirectDisplayID, points: CGSize) -> RemoteScreenSize {
+        guard let mode = CGDisplayCopyDisplayMode(displayID), mode.pixelWidth > 0 else {
+            return RemoteScreenSize(width: Int(points.width), height: Int(points.height))
+        }
+        return RemoteScreenSize(width: mode.pixelWidth, height: mode.pixelHeight)
     }
 
     public static func plan(maxWidth: Int, maxHeight: Int) async throws -> RemoteDisplayPlan {
@@ -62,9 +77,18 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
         guard let display = content.displays.first else {
             throw RemoteCaptureError.noDisplay
         }
+        let native = nativePixelSize(
+            of: display.displayID,
+            points: CGSize(width: display.width, height: display.height)
+        )
         return RemoteDisplayPlan(
             displayID: display.displayID,
-            size: fittedSize(display: display, maxWidth: maxWidth, maxHeight: maxHeight),
+            size: fittedSize(
+                nativeWidth: native.width,
+                nativeHeight: native.height,
+                maxWidth: maxWidth,
+                maxHeight: maxHeight
+            ),
             bounds: CGDisplayBounds(display.displayID)
         )
     }
