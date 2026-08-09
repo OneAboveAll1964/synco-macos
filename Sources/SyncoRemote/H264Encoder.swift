@@ -11,9 +11,10 @@ public struct EncodedPicture: Sendable {
 }
 
 public final class H264Encoder: @unchecked Sendable {
-    private static let bitsPerPixel = 0.09
+    private static let bitsPerPixel = 0.3
     private static let minimumBitrate = 8_000_000.0
     private static let maximumBitrate = 60_000_000.0
+    private static let keyframeSeconds: Int32 = 5
 
     private var session: VTCompressionSession?
     private let keyframeWanted = OSAllocatedUnfairLock(initialState: false)
@@ -56,7 +57,8 @@ public final class H264Encoder: @unchecked Sendable {
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_H264EntropyMode, value: kVTH264EntropyMode_CABAC)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
-        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (fps * 2) as CFNumber)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (fps * Self.keyframeSeconds) as CFNumber)
+        VTSessionSetProperty(created, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: Double(Self.keyframeSeconds) as CFNumber)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: fps as CFNumber)
         VTSessionSetProperty(created, key: kVTCompressionPropertyKey_AverageBitRate, value: bitrate as CFNumber)
         let ceiling = [Double(bitrate / 8 * 2), 1.0] as CFArray

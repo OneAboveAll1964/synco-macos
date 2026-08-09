@@ -44,5 +44,10 @@ public struct MediaFrameFragmenter: Sendable {
     }
 
     public static let defaultMaxFragmentBytes =
-        SyncoConstants.Framing.maxPayloadBytes - MediaFrame.headerBytes - 1
+        SyncoConstants.Framing.maxPayloadBytes
+            - MediaFrame.headerBytes
+            - frameKindBytes
+            - SyncoConstants.Record.authenticationTagBytes
+
+    private static let frameKindBytes = 1
 }

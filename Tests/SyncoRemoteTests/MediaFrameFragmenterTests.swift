@@ -44,13 +44,22 @@ final class MediaFrameFragmenterTests: XCTestCase {
         XCTAssertEqual(reassembled, original)
     }
 
-    func testEveryFragmentFitsUnderTheFrameCap() {
+    func testEveryFragmentStillFitsOnceSealed() {
         let fragmenter = MediaFrameFragmenter()
         let picture = EncodedPicture(data: Data(repeating: 9, count: 5_000_000), ptsMicros: 0, isKeyframe: true, isConfig: false)
 
         let frames = fragmenter.fragments(for: picture, seq: 1)
 
-        XCTAssertTrue(frames.allSatisfy { $0.encoded().count + 1 <= SyncoConstants.Framing.maxPayloadBytes })
+        let kindByte = 1
+        let tag = SyncoConstants.Record.authenticationTagBytes
+        for frame in frames {
+            let onTheWire = frame.encoded().count + kindByte + tag
+            XCTAssertLessThanOrEqual(
+                onTheWire,
+                SyncoConstants.Framing.maxPayloadBytes,
+                "a sealed fragment must still fit the frame cap"
+            )
+        }
     }
 
     func testConfigFlagIsCarried() {

@@ -15,6 +15,8 @@ public actor RemoteHost {
     private var starting = false
     private var pendingStop = false
     private var audioSeq: UInt32 = 0
+    private var picturePump: Task<Void, Never>?
+    private var pictureFeed: AsyncStream<EncodedPicture>.Continuation?
 
     public init() {}
 
@@ -55,8 +57,15 @@ public actor RemoteHost {
         let size = plan.size
         let audioWanted = request.audio ?? false
 
-        let encoder = H264Encoder(width: size.width, height: size.height, fps: request.fps) { [weak self] picture in
-            Task { await self?.onEncoded(picture) }
+        let (pictures, yieldPicture) = AsyncStream<EncodedPicture>.makeStream(bufferingPolicy: .unbounded)
+        pictureFeed = yieldPicture
+        picturePump = Task { [weak self] in
+            for await picture in pictures {
+                await self?.onEncoded(picture)
+            }
+        }
+        let encoder = H264Encoder(width: size.width, height: size.height, fps: request.fps) { picture in
+            yieldPicture.yield(picture)
         }
         guard encoder.start() else { throw RemoteCaptureError.noDisplay }
         let capture = ScreenCapture(
@@ -90,6 +99,10 @@ public actor RemoteHost {
         active = false
         await capture?.stop()
         encoder?.stop()
+        pictureFeed?.finish()
+        pictureFeed = nil
+        picturePump?.cancel()
+        picturePump = nil
         capture = nil
         encoder = nil
         injector = nil
