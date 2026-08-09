@@ -78,6 +78,9 @@ public actor ClipRouter {
         case .remotePing(let probe):
             try? await transport.send(.remotePong(RemotePongMessage(probe: probe.probe)))
             return nil
+        case .remoteRefresh:
+            await remote.refresh()
+            return nil
         case .remoteStop:
             await remote.stop()
             return nil

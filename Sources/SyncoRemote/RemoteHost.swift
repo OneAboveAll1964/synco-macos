@@ -88,6 +88,12 @@ public actor RemoteHost {
         await delegate?.remoteHostDidStop(self)
     }
 
+    public func refresh() {
+        guard active else { return }
+        encoder?.forceKeyframe()
+        capture?.refresh()
+    }
+
     public func handleInput(_ message: RemoteInputMessage) async {
         guard let injector else { return }
         for event in message.events {

@@ -31,13 +31,13 @@ struct ActionRow: View {
             action("Send text", icon: "character.cursor.ibeam", run: actions.sendText)
             action("Send files", icon: "doc.badge.arrow.up", run: actions.sendFiles)
             action("Pair by QR", icon: "qrcode", run: actions.pairByQR)
-            Spacer(minLength: 0)
         }
     }
 
     private func action(_ title: String, icon: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Label(title, systemImage: icon)
+                .frame(maxWidth: .infinity)
         }
         .controlSize(.small)
         .help(title)

@@ -713,3 +713,18 @@ The Mac answers immediately, echoing `pt` unchanged:
 The phone subtracts to get the round trip. A host that does not understand `remotePing`
 ignores it like any other unknown message (§5), so the phone must treat the latency
 readout as optional.
+
+### 11.6 Refresh
+
+The phone sends `remoteRefresh` when it needs the picture re-established — for
+example after its display surface was recreated by a rotation:
+
+```json
+{ "t": "remoteRefresh" }
+```
+
+The host responds by re-sending the current screen as a keyframe (preceded by
+parameter sets as usual), even if nothing on the screen has changed. Hosts also
+re-send the last frame on their own roughly once per second while the screen is
+static, so the phone always has a recent picture and can treat a longer silence
+as a dead session.

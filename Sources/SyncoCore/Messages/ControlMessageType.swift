@@ -22,6 +22,7 @@ public enum ControlMessageType: String, Hashable, Sendable, CaseIterable {
     case remoteStop
     case remoteInput
     case remotePing
+    case remoteRefresh
     case remotePong
     case ack
     case bye

@@ -22,6 +22,7 @@ public enum ControlMessage: Codable, Hashable, Sendable {
     case remoteStop(RemoteStopMessage)
     case remoteInput(RemoteInputMessage)
     case remotePing(RemotePingMessage)
+    case remoteRefresh(RemoteRefreshMessage)
     case remotePong(RemotePongMessage)
     case ack(AckMessage)
     case bye(ByeMessage)
@@ -58,6 +59,7 @@ public enum ControlMessage: Codable, Hashable, Sendable {
         case .remoteStop: return ControlMessageType.remoteStop.rawValue
         case .remoteInput: return ControlMessageType.remoteInput.rawValue
         case .remotePing: return ControlMessageType.remotePing.rawValue
+        case .remoteRefresh: return ControlMessageType.remoteRefresh.rawValue
         case .remotePong: return ControlMessageType.remotePong.rawValue
         case .ack: return ControlMessageType.ack.rawValue
         case .bye: return ControlMessageType.bye.rawValue
@@ -88,6 +90,7 @@ public enum ControlMessage: Codable, Hashable, Sendable {
         case .remoteStop(let body): return body
         case .remoteInput(let body): return body
         case .remotePing(let body): return body
+        case .remoteRefresh(let body): return body
         case .remotePong(let body): return body
         case .ack(let body): return body
         case .bye(let body): return body
@@ -120,6 +123,7 @@ public enum ControlMessage: Codable, Hashable, Sendable {
         case .remoteStop: self = .remoteStop(try RemoteStopMessage(from: decoder))
         case .remoteInput: self = .remoteInput(try RemoteInputMessage(from: decoder))
         case .remotePing: self = .remotePing(try RemotePingMessage(from: decoder))
+        case .remoteRefresh: self = .remoteRefresh(try RemoteRefreshMessage(from: decoder))
         case .remotePong: self = .remotePong(try RemotePongMessage(from: decoder))
         case .ack: self = .ack(try AckMessage(from: decoder))
         case .bye: self = .bye(try ByeMessage(from: decoder))

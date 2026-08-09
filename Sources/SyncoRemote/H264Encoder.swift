@@ -1,5 +1,6 @@
 import CoreMedia
 import Foundation
+import os
 import VideoToolbox
 
 public struct EncodedPicture: Sendable {
@@ -11,6 +12,7 @@ public struct EncodedPicture: Sendable {
 
 public final class H264Encoder: @unchecked Sendable {
     private var session: VTCompressionSession?
+    private let keyframeWanted = OSAllocatedUnfairLock(initialState: false)
     private let width: Int32
     private let height: Int32
     private let fps: Int32
@@ -53,15 +55,24 @@ public final class H264Encoder: @unchecked Sendable {
         return true
     }
 
+    public func forceKeyframe() {
+        keyframeWanted.withLock { $0 = true }
+    }
+
     public func encode(_ pixelBuffer: CVPixelBuffer, ptsMicros: UInt64) {
         guard let session else { return }
         let presentation = CMTime(value: CMTimeValue(ptsMicros), timescale: 1_000_000)
+        let wanted = keyframeWanted.withLock { flagged in
+            defer { flagged = false }
+            return flagged
+        }
+        let properties = wanted ? [kVTEncodeFrameOptionKey_ForceKeyFrame: kCFBooleanTrue] as CFDictionary : nil
         VTCompressionSessionEncodeFrame(
             session,
             imageBuffer: pixelBuffer,
             presentationTimeStamp: presentation,
             duration: .invalid,
-            frameProperties: nil,
+            frameProperties: properties,
             infoFlagsOut: nil
         ) { [weak self] status, _, sampleBuffer in
             guard status == noErr, let sampleBuffer else { return }

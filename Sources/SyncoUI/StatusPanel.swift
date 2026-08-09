@@ -24,13 +24,16 @@ public struct StatusPanel: View {
             }
             ActionRow(actions: actions)
             Divider()
-            Picker("", selection: $tab) {
+            HStack(spacing: Theme.Spacing.tight) {
                 ForEach(StatusPanelTab.allCases) { entry in
-                    Text(entry.label(transferCount: viewModel.state.transfers.count)).tag(entry)
+                    StatusPanelTabButton(
+                        title: entry.label(transferCount: viewModel.state.transfers.count),
+                        isSelected: entry == tab
+                    ) {
+                        tab = entry
+                    }
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             StatusPanelTabContent(tab: tab, viewModel: viewModel)
             Divider()
             StatusPanelFooter(openSettings: actions.openSettings, quit: actions.quit)
