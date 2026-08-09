@@ -67,7 +67,7 @@ public final class H264Encoder: @unchecked Sendable {
             return flagged
         }
         let properties = wanted ? [kVTEncodeFrameOptionKey_ForceKeyFrame: kCFBooleanTrue] as CFDictionary : nil
-        VTCompressionSessionEncodeFrame(
+        let queued = VTCompressionSessionEncodeFrame(
             session,
             imageBuffer: pixelBuffer,
             presentationTimeStamp: presentation,
@@ -75,8 +75,14 @@ public final class H264Encoder: @unchecked Sendable {
             frameProperties: properties,
             infoFlagsOut: nil
         ) { [weak self] status, _, sampleBuffer in
-            guard status == noErr, let sampleBuffer else { return }
+            guard status == noErr, let sampleBuffer else {
+                if wanted { self?.forceKeyframe() }
+                return
+            }
             self?.emit(sampleBuffer)
+        }
+        if queued != noErr, wanted {
+            forceKeyframe()
         }
     }
 

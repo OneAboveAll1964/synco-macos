@@ -19,6 +19,10 @@ struct StatusPanelTabButton: View {
                     RoundedRectangle(cornerRadius: Theme.Radius.control)
                         .fill(isSelected ? Theme.Palette.selection : Theme.Palette.card)
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.control)
+                        .strokeBorder(Theme.Palette.selection.opacity(isSelected ? 0 : 0.25))
+                )
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

@@ -711,7 +711,7 @@ The Mac answers immediately, echoing `pt` unchanged:
 ```
 
 The phone subtracts to get the round trip. A host that does not understand `remotePing`
-ignores it like any other unknown message (§5), so the phone must treat the latency
+ignores it like any other unknown message (§7), so the phone must treat the latency
 readout as optional.
 
 ### 11.6 Refresh

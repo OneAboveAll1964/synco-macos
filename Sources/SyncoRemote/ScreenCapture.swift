@@ -86,14 +86,19 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
     }
 
     private func deliverFirstFrame(filter: SCContentFilter, configuration: SCStreamConfiguration) async {
-        guard let sample = try? await SCScreenshotManager.captureSampleBuffer(
-            contentFilter: filter,
-            configuration: configuration
-        ), let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
-            return
-        }
-        queue.async { [weak self] in
-            self?.deliver(pixelBuffer)
+        for _ in 0..<3 {
+            guard queue.sync(execute: { lastBuffer == nil }) else { return }
+            if let sample = try? await SCScreenshotManager.captureSampleBuffer(
+                contentFilter: filter,
+                configuration: configuration
+            ), let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {
+                queue.async { [weak self] in
+                    guard let self, self.lastBuffer == nil else { return }
+                    self.deliver(pixelBuffer)
+                }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(300))
         }
     }
 
