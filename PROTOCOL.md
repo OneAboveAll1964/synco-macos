@@ -605,18 +605,18 @@ host.
 The phone opens a session:
 
 ```json
-{ "t": "remoteStart", "maxWidth": 1600, "maxHeight": 2560, "fps": 60, "input": true }
+{ "t": "remoteStart", "maxWidth": 1600, "maxHeight": 2560, "fps": 60, "input": true, "audio": true }
 ```
 
 `maxWidth`/`maxHeight` bound the streamed resolution (the Mac scales its display down to
 fit while keeping aspect ratio); `fps` is the desired frame rate the Mac may cap; `input`
-asks for input injection as well as viewing.
+asks for input injection as well as viewing; `audio` asks for system audio streaming.
 
 The Mac replies with exactly one of:
 
 ```json
 { "t": "remoteAccept", "codec": "h264", "width": 1600, "height": 1000, "fps": 60,
-  "input": true }
+  "input": true, "audio": true }
 ```
 
 ```json
@@ -688,6 +688,13 @@ picture sequence number. `pts` is a big-endian `uint64` presentation time in mic
 fragments of a `seq` in order until it sees `0x04`, then feeds the assembled access unit
 to its decoder. Config frames (`0x02`) carry SPS/PPS and are resent with every keyframe so
 a phone that joins mid-stream can start on the next keyframe.
+
+Stream `1` carries system audio when the phone asked for it in `remoteStart` and the Mac
+accepted with `"audio": true`. Audio frames are **not** fragmented: each frame is one
+buffer of signed 16-bit little-endian PCM, interleaved stereo at 48 kHz, with its own
+`seq` counter and `flags` set to `0`. The phone plays audio frames directly and never
+feeds them to the video assembler. A host that was not asked for audio never sends
+stream `1`, so an older phone that predates audio support sees only stream `0`.
 
 ### 11.4 Key codes
 

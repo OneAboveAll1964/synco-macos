@@ -14,6 +14,7 @@ public actor RemoteHost {
     private var active = false
     private var starting = false
     private var pendingStop = false
+    private var audioSeq: UInt32 = 0
 
     public init() {}
 
@@ -52,15 +53,21 @@ public actor RemoteHost {
     private func beginCapture(request: RemoteStartMessage, input: Bool) async throws {
         let plan = try await ScreenCapture.plan(maxWidth: request.maxWidth, maxHeight: request.maxHeight)
         let size = plan.size
+        let audioWanted = request.audio ?? false
 
         let encoder = H264Encoder(width: size.width, height: size.height, fps: request.fps) { [weak self] picture in
             Task { await self?.onEncoded(picture) }
         }
         guard encoder.start() else { throw RemoteCaptureError.noDisplay }
-        let capture = ScreenCapture { [encoder] pixelBuffer, pts in
-            encoder.encode(pixelBuffer, ptsMicros: pts)
-        }
-        try await capture.start(plan: plan, fps: request.fps)
+        let capture = ScreenCapture(
+            onFrame: { [encoder] pixelBuffer, pts in
+                encoder.encode(pixelBuffer, ptsMicros: pts)
+            },
+            onAudio: { [weak self] data, pts in
+                Task { await self?.onAudio(data, ptsMicros: pts) }
+            }
+        )
+        try await capture.start(plan: plan, fps: request.fps, audio: audioWanted)
         self.capture = capture
         self.encoder = encoder
         if input {
@@ -68,8 +75,9 @@ public actor RemoteHost {
         }
         active = true
         seq = 0
+        audioSeq = 0
         await delegate?.remoteHost(self, didAcceptWith: RemoteAcceptMessage(
-            width: size.width, height: size.height, fps: request.fps, input: input
+            width: size.width, height: size.height, fps: request.fps, input: input, audio: audioWanted
         ))
     }
 
@@ -108,4 +116,13 @@ public actor RemoteHost {
             await delegate?.remoteHost(self, didProduce: frame)
         }
     }
+
+    private func onAudio(_ data: Data, ptsMicros: UInt64) async {
+        guard active else { return }
+        let frame = MediaFrame(stream: audioStream, flags: 0, seq: audioSeq, ptsMicros: ptsMicros, data: data)
+        audioSeq &+= 1
+        await delegate?.remoteHost(self, didProduce: frame)
+    }
+
+    private let audioStream: UInt8 = 1
 }

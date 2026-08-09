@@ -59,9 +59,16 @@ public final class H264Encoder: @unchecked Sendable {
         keyframeWanted.withLock { $0 = true }
     }
 
+    private let lastPts = OSAllocatedUnfairLock(initialState: UInt64(0))
+
     public func encode(_ pixelBuffer: CVPixelBuffer, ptsMicros: UInt64) {
         guard let session else { return }
-        let presentation = CMTime(value: CMTimeValue(ptsMicros), timescale: 1_000_000)
+        let monotonicPts = lastPts.withLock { last in
+            let next = max(ptsMicros, last + 1)
+            last = next
+            return next
+        }
+        let presentation = CMTime(value: CMTimeValue(monotonicPts), timescale: 1_000_000)
         let wanted = keyframeWanted.withLock { flagged in
             defer { flagged = false }
             return flagged
