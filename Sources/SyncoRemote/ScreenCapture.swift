@@ -30,7 +30,8 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
     private var stream: SCStream?
     private let onFrame: @Sendable (CVPixelBuffer, UInt64) -> Void
     private let queue = DispatchQueue(label: "com.shkomaghdid.synco.macos.remote.capture")
-    private var heartbeat: DispatchSourceTimer?
+    private var pacer: DispatchSourceTimer?
+    private var frameInterval: TimeInterval = 1.0 / 60.0
     private var lastBuffer: CVPixelBuffer?
     private var lastDeliveredAt: TimeInterval = 0
 
@@ -81,7 +82,8 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
         self.stream = stream
-        startHeartbeat()
+        frameInterval = 1.0 / Double(max(1, fps))
+        startPacer()
         await deliverFirstFrame(filter: filter, configuration: configuration)
     }
 
@@ -102,19 +104,19 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
         }
     }
 
-    private func startHeartbeat() {
-        let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + heartbeatInterval, repeating: heartbeatInterval)
+    private func startPacer() {
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
+        timer.schedule(deadline: .now(), repeating: frameInterval / 2, leeway: .milliseconds(2))
         timer.setEventHandler { [weak self] in
             guard let self, let buffer = self.lastBuffer,
-                  CACurrentMediaTime() - self.lastDeliveredAt >= self.heartbeatInterval
+                  CACurrentMediaTime() - self.lastDeliveredAt >= self.frameInterval
             else {
                 return
             }
             self.deliver(buffer)
         }
         timer.resume()
-        heartbeat = timer
+        pacer = timer
     }
 
     public func refresh() {
@@ -131,8 +133,8 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
     }
 
     public func stop() async {
-        heartbeat?.cancel()
-        heartbeat = nil
+        pacer?.cancel()
+        pacer = nil
         queue.sync { lastBuffer = nil }
         guard let stream else { return }
         try? await stream.stopCapture()
@@ -155,7 +157,6 @@ public final class ScreenCapture: NSObject, SCStreamOutput, @unchecked Sendable 
         deliver(pixelBuffer)
     }
 
-    private let heartbeatInterval: TimeInterval = 1.0
 }
 
 public enum RemoteCaptureError: Error, Sendable {
