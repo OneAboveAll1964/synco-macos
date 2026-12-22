@@ -11,7 +11,9 @@ enum BlobSizeOption: Int64, CaseIterable, Identifiable {
 
     var id: Int64 { rawValue }
 
-    var title: String { self == .unlimited ? "No limit" : ByteSizeText.string(rawValue) }
+    var title: String {
+        self == .unlimited ? "No limit" : rawValue.formatted(.byteCount(style: .memory))
+    }
 
     static func nearest(_ bytes: Int64) -> BlobSizeOption {
         let clamped = max(0, bytes)
