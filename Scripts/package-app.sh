@@ -18,7 +18,11 @@ if [ -f "$sibling_protocol" ] && ! cmp -s "$root_dir/PROTOCOL.md" "$sibling_prot
     exit 1
 fi
 
-swift build -c release --package-path "$root_dir" --product "$app_name"
+minimum_version="$(plutil -extract LSMinimumSystemVersion raw "$info_plist")"
+sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
+
+swift build -c release --package-path "$root_dir" --product "$app_name" \
+    -Xlinker -platform_version -Xlinker macos -Xlinker "$minimum_version" -Xlinker "$sdk_version"
 bin_dir="$(swift build -c release --package-path "$root_dir" --show-bin-path)"
 
 rm -rf "$bundle_dir"
