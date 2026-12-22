@@ -4,6 +4,10 @@
 
 # Synco for macOS - Sync Clipboard Between your Mac and Android Phone
 
+<p align="center">
+  <a href="https://github.com/OneAboveAll1964/synco-macos/releases"><img src="https://img.shields.io/github/downloads/OneAboveAll1964/synco-macos/total?label=downloads&color=2ea44f" alt="Total downloads"></a>
+</p>
+
 One clipboard shared between your Mac and your Android phone, over your own
 network. Copy on one, paste on the other. Text, rich text, links, images and
 files, including whole folders from the Finder.
