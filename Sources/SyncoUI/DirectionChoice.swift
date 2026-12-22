@@ -7,6 +7,8 @@ public enum DirectionChoice: String, Hashable, Sendable, CaseIterable, Identifia
     case peerToMac
     case paused
 
+    static let directions: [DirectionChoice] = [.bothWays, .macToPeer, .peerToMac]
+
     public var id: String { rawValue }
 
     public init(direction: SyncDirection, paused: Bool) {
@@ -37,6 +39,15 @@ public enum DirectionChoice: String, Hashable, Sendable, CaseIterable, Identifia
         switch self {
         case .bothWays: return "Both ways"
         case .macToPeer: return "Mac to phone"
+        case .peerToMac: return "Phone to Mac"
+        case .paused: return "Paused"
+        }
+    }
+
+    var menuTitle: String {
+        switch self {
+        case .bothWays: return "Both Ways"
+        case .macToPeer: return "Mac to Phone"
         case .peerToMac: return "Phone to Mac"
         case .paused: return "Paused"
         }

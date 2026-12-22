@@ -93,8 +93,8 @@ public final class AppViewModel {
         document.trustedPeers
     }
 
-    var pairedPeers: [PeerSnapshot] {
-        state.peers.filter(\.isTrusted)
+    var direction: DirectionChoice {
+        DirectionChoice(direction: SyncDirection(policy: document.defaultPeerPolicy), paused: false)
     }
 
     var nearbyPeers: [PeerSnapshot] {

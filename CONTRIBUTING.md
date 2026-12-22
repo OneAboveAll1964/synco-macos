@@ -113,8 +113,9 @@ avoid an import.
 ### SyncoUI
 
 SwiftUI and AppKit. Reads `SyncState`, calls `SyncCommands`. It contains no networking, no
-persistence, and no policy decisions — `DirectionChoice` maps a button to a `SyncDirection`
-and stops there. `Theme` holds every spacing, radius, size, colour, and font; do not write
+persistence, and no policy decisions — `DirectionChoice` maps a menu item to a `SyncDirection`
+and stops there. `MenuBar` holds the status item and its menu, `Settings` the settings window
+and its panes, and `Windows` the small windows for pairing and sending. `Theme` holds every spacing, radius, size, colour, and font; do not write
 magic numbers into views.
 
 ### SyncoApp
@@ -245,7 +246,8 @@ Everything below `SyncoSync` should be testable without a socket, without a past
 without a real network. If a change makes that impossible, the dependency is pointing the
 wrong way.
 
-`SyncoUI` and `SyncoApp` have no test targets. Keep logic out of them so this stays honest.
+`SyncoUITests` covers what the views read, not the views themselves, and `SyncoApp` has no
+test target. Keep logic out of both so this stays honest.
 
 ---
 

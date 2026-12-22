@@ -13,6 +13,10 @@ extension AppViewModel {
         }
     }
 
+    func setPaused(_ paused: Bool) {
+        Task { await self.commands.setPaused(paused) }
+    }
+
     func setDirection(_ direction: SyncDirection, for deviceID: DeviceID) {
         Task { await self.commands.setDirection(direction, for: deviceID) }
     }
@@ -39,7 +43,6 @@ extension AppViewModel {
             show(code)
         }
     }
-
 
     func sendText(_ value: String) {
         Task { await self.commands.sendText(value) }
